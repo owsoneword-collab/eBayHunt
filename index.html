@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F8F7F4">
+<title>eBay Operator Workbench (preview)</title>
+<meta name="claude:search" content="Clickable preview of the eBay Operator Workbench, a light B2B review queue for verified eBay sourcing titles with a hunt toolbar, slide-over SKU drawer, margins worksheet, pipeline board and owner admin, running on sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ============ Design tokens: change a colour here and it changes everywhere ============ */
+:root{
+  --canvas:#F8F7F4; --card:#FFFFFF; --line:#E6E9EE; --accent:#3B82B6; --tint:#EDF4FA;
+  --text:#1E242B; --muted:#64707D;
+  --list-bg:#ECFDF3; --list-fg:#166534; --test-bg:#FFFBEB; --test-fg:#92400E; --no-bg:#FEF2F2; --no-fg:#991B1B;
+  --r:8px; --side:232px; --side-collapsed:64px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--canvas);color:var(--text);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+[hidden]{display:none!important}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
+h1{font-size:18px}h2{font-size:15px}h3{font-size:13px;color:var(--muted);font-weight:500}
+a{color:var(--accent)}
+.muted{color:var(--muted)}.small{font-size:12px}.right{text-align:right}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ---- Buttons and fields ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:var(--r);border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--tint);border-color:#cfe0ee}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn.primary:hover{background:#2f6f9f;border-color:#2f6f9f}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--muted)}.btn.ghost:hover{background:var(--tint);color:var(--text)}
+.btn.sm{height:30px;padding:0 10px;font-size:13px}.btn:disabled{opacity:.5;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}.field>span{font-size:12px;color:var(--muted)}
+input,select,textarea{height:36px;padding:0 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--card);width:100%}
+textarea{height:auto;padding:8px 10px;resize:vertical}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+.check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;height:36px;white-space:nowrap}
+
+/* ---- Status pills ---- */
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-list{background:var(--list-bg);color:var(--list-fg)}.p-test{background:var(--test-bg);color:var(--test-fg)}.p-no{background:var(--no-bg);color:var(--no-fg)}
+.p-plain{background:#F1F3F6;color:var(--muted);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:12px;color:var(--muted)}
+.chip.on{background:var(--tint);border-color:#cfe0ee;color:var(--text);font-weight:500}button.chip{cursor:pointer}
+
+/* ---- App shell ---- */
+#app{display:flex;min-height:100vh}
+#side{width:var(--side);background:var(--card);border-right:1px solid var(--line);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex:none;transition:width .15s}
+#app.collapsed #side{width:var(--side-collapsed)}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 16px 12px;font-weight:600}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px;flex:none}
+#app.collapsed .brand span,#app.collapsed .nav-label,#app.collapsed .side-foot .meta{display:none}
+nav.side-nav{display:flex;flex-direction:column;gap:2px;padding:6px 10px;flex:1}
+.nav-item{display:flex;align-items:center;gap:10px;height:38px;padding:0 10px;border-radius:var(--r);border:0;background:none;cursor:pointer;color:var(--muted);text-align:left;font-weight:500;width:100%}
+.nav-item svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-item:hover{background:var(--tint);color:var(--text)}.nav-item.on{background:var(--tint);color:var(--accent)}
+.nav-count{margin-left:auto;font-size:12px;color:var(--muted)}
+.side-foot{padding:12px;border-top:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.side-foot .meta{min-width:0;flex:1;font-size:12px}.side-foot .meta b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:13px}
+main{flex:1;min-width:0;padding:0 28px 48px}
+.topbar{display:flex;align-items:center;gap:12px;height:60px}
+.topbar h1{flex:1}
+.view-head{display:flex;align-items:center;gap:12px;margin:4px 0 16px}
+.setup-banner{background:var(--test-bg);color:var(--test-fg);border:1px solid #F5E3B3;border-radius:var(--r);padding:10px 14px;margin-bottom:14px;font-size:13px}
+
+/* ---- Toolbar and metric strip ---- */
+.toolbar{position:sticky;top:0;z-index:20;background:var(--canvas);padding:8px 0 12px}
+.tb-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.tb-card .field{width:150px}.tb-card .field.wide{width:210px}.tb-card .field.grow{flex:1;min-width:180px}
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.filters input{width:240px;height:32px}
+.metrics{display:flex;flex-wrap:wrap;gap:0;background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:4px 0 16px;overflow:hidden}
+.metric{padding:10px 16px;border-right:1px solid var(--line);min-width:110px}.metric:last-child{border-right:0}
+.metric b{display:block;font-size:18px;font-weight:600}.metric span{font-size:12px;color:var(--muted)}
+.why{margin:-8px 0 16px}.why summary{cursor:pointer;color:var(--muted);font-size:13px}.why div{padding:6px 0;font-size:13px;border-bottom:1px solid var(--line)}
+
+/* ---- Tables ---- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;font-size:12px;color:var(--muted);text-align:left;padding:12px 16px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.clickable{cursor:pointer}tbody tr.clickable:hover{background:#FBFCFD}
+td.num,th.num{text-align:right}
+.title{font-weight:500;overflow-wrap:anywhere}.sub{font-size:12px;color:var(--muted)}
+.empty{padding:48px 16px;text-align:center;color:var(--muted)}
+.cost-in{width:96px;text-align:right}
+
+/* ---- Pipeline board ---- */
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.col{background:#F2F1EE;border-radius:var(--r);padding:10px;min-width:0}
+.col h3{padding:4px 6px 10px;display:flex;justify-content:space-between}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:8px;cursor:pointer}.card:hover{border-color:#cfe0ee}
+.card .row{display:flex;justify-content:space-between;gap:8px;margin-top:8px;align-items:center}
+
+/* ---- Slide-over drawer ---- */
+#scrim{position:fixed;inset:0;background:rgba(30,36,43,.28);z-index:40}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:var(--card);border-left:1px solid var(--line);z-index:50;display:flex;flex-direction:column;box-shadow:-8px 0 24px rgba(30,36,43,.08)}
+.d-head{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.d-head .grow{flex:1;min-width:0}
+.d-body{padding:4px 20px 28px;overflow:auto;flex:1}
+.d-sec{padding:16px 0;border-bottom:1px solid var(--line)}.d-sec:last-child{border-bottom:0}
+.d-sec>h3{margin-bottom:10px;text-transform:uppercase;letter-spacing:.04em;font-size:11px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:6px 16px}.kv .k{color:var(--muted)}
+.chk{display:grid;grid-template-columns:1fr auto 18px;gap:6px 12px;align-items:center;font-size:13px}
+.chk .rule{color:var(--muted);font-size:12px}.ok{color:var(--list-fg)}.warn{color:var(--test-fg)}.bad{color:var(--no-fg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.note{padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}.note:last-child{border-bottom:0}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.thumbs img{width:100%;height:84px;object-fit:cover;border:1px solid var(--line);border-radius:6px}
+.drop{border:1px dashed #c9d2dc;border-radius:var(--r);padding:14px;text-align:center;color:var(--muted);font-size:13px;cursor:pointer}.drop:hover{background:var(--tint)}
+
+/* ---- Admin ---- */
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--muted);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tab.on{color:var(--accent);border-color:var(--accent)}
+.form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:14px;border-top:1px solid var(--line)}.form .field{width:170px}
+.secret{background:var(--tint);border:1px solid #cfe0ee;border-radius:var(--r);padding:10px 14px;margin:12px 0;word-break:break-all}
+code,pre{background:#F4F5F7;border-radius:6px;padding:1px 6px;font-size:12px}pre{padding:12px;overflow:auto}
+
+/* ---- Auth, setup, toast ---- */
+.center{min-height:100vh;display:grid;place-items:center;padding:20px}
+.auth-card{width:min(400px,100%);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.err{color:var(--no-fg);font-size:13px;min-height:18px}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--text);color:#fff;padding:10px 16px;border-radius:var(--r);font-size:13px;z-index:80;max-width:90vw}
+#toast.bad{background:#991B1B}
+
+/* ---- Phones and small tablets ---- */
+#menuBtn{display:none}
+@media (max-width:900px){
+  #side{position:fixed;left:0;top:0;z-index:60;transform:translateX(-100%);transition:transform .18s;width:var(--side)!important}
+  #app.menu #side{transform:none}
+  #menuBtn{display:inline-flex}main{padding:0 14px 40px}
+  .board{grid-template-columns:1fr}
+  .tb-card .field,.tb-card .field.wide{width:calc(50% - 6px)}.tb-card .field.grow{width:100%;flex-basis:100%}
+  .filters input{width:100%}
+  .btn,input,select{min-height:44px}.btn.sm{min-height:36px}
+  .stack thead{display:none}.stack,.stack tbody,.stack tr,.stack td{display:block;width:100%}
+  .stack tr{border-bottom:1px solid var(--line);padding:12px 14px}.stack td{border:0;padding:3px 0;text-align:left!important}
+  .stack td[data-l]::before{content:attr(data-l);display:inline-block;min-width:96px;font-size:12px;color:var(--muted)}
+  .stack td.listing::before{display:none}
+  .metric{flex:1 1 40%}
+}
+
+/* ---- Refinements: flat surfaces, hairlines only, uppercase table labels ---- */
+:root{--r:6px}
+th{text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+.panel{border-left:0;border-right:0;border-radius:0}
+.metrics{border-left:0;border-right:0;border-radius:0;background:transparent;margin-top:0}
+.card{border-radius:6px}
+.topbar{display:flex;align-items:center;gap:12px;height:56px;border-bottom:1px solid var(--line)}
+.crumb{display:flex;gap:8px;align-items:baseline;flex:1;min-width:0;white-space:nowrap;overflow:hidden}.crumb b{font-weight:600}.crumb span::before{content:"/";margin-right:8px;color:#c5ccd5}
+.mk{width:84px;height:32px}
+.profile{position:relative}
+.avatar{width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--tint);color:var(--accent);font-weight:600;cursor:pointer}
+.menu{position:absolute;right:0;top:40px;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:6px;min-width:220px}
+.menu b{overflow-wrap:anywhere;font-weight:500}
+.bar{position:sticky;top:0;z-index:20;background:var(--canvas);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.bar input[type=search]{width:240px;height:32px}.bar select{width:auto;height:32px;padding:0 8px}.bar .btn{height:32px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}.grow{flex:1}
+.opts{position:relative}.opts summary{list-style:none;cursor:pointer}.opts summary::-webkit-details-marker{display:none}
+.opts-pop{position:absolute;right:0;top:38px;z-index:25;width:300px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column;gap:12px}
+mark{background:var(--test-bg);color:var(--test-fg);border-radius:3px;padding:0 2px}
+.hl{overflow-wrap:anywhere;font-weight:500}
+@media (max-width:900px){.bar input[type=search]{width:100%}.opts-pop{right:auto;left:0}.crumb b{display:none}.crumb span::before{display:none}}
+</style>
+</head>
+<body>
+
+<!-- Loading, setup and sign-in screens -->
+<div id="boot" class="center muted">Loading…</div>
+
+<div id="setup" class="center" hidden>
+  <div class="auth-card" style="width:min(560px,100%)">
+    <h1>Finish setting up</h1>
+    <p class="muted" style="margin:0">This app needs a few settings in Vercel before anyone can sign in. This screen disappears as soon as they are in place.</p>
+    <div id="setupList"></div>
+    <ol class="muted" style="margin:0;padding-left:18px">
+      <li>Vercel → your project → Settings → Environment Variables → add the missing names above.</li>
+      <li>Supabase → SQL Editor → paste and run <code>supabase/schema.sql</code>.</li>
+      <li>Redeploy once, then reload this page.</li>
+    </ol>
+    <button class="btn" id="setupReload">Check again</button>
+  </div>
+</div>
+
+<div id="auth" class="center" hidden>
+  <form class="auth-card" id="authForm" autocomplete="on">
+    <div class="brand" style="padding:0"><div class="logo">W</div><span>eBay Operator Workbench</span></div>
+    <h2 id="authTitle">Sign in</h2>
+    <p class="muted small" id="authHint" style="margin:-6px 0 0"></p>
+    <label class="field"><span>Email</span><input id="aEmail" type="email" autocomplete="username" required></label>
+    <label class="field"><span>Password</span><input id="aPass" type="password" autocomplete="current-password" minlength="10" required></label>
+    <label class="field" id="aWsRow" hidden><span>Workspace name</span><input id="aWs" value="Main workspace"></label>
+    <div class="err" id="aErr" role="alert"></div>
+    <button class="btn primary" id="aGo" style="height:40px">Sign in</button>
+  </form>
+</div>
+
+<!-- The app -->
+<div id="app" hidden>
+  <aside id="side">
+    <div class="brand"><div class="logo">W</div><span>Workbench</span></div>
+    <nav class="side-nav" id="nav">
+      <button class="nav-item" data-view="queue"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="nav-label">Review Queue</span><span class="nav-count" id="cQueue"></span></button>
+      <button class="nav-item" data-view="evidence"><svg viewBox="0 0 24 24"><path d="M4 19V9m6 10V5m6 14v-7m4 7H2"/></svg><span class="nav-label">Evidence &amp; Margins</span></button>
+      <button class="nav-item" data-view="pipeline"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="10" rx="1"/><rect x="17" y="4" width="4" height="13" rx="1"/></svg><span class="nav-label">Pipeline</span><span class="nav-count" id="cPipe"></span></button>
+      <button class="nav-item" data-view="admin" id="navAdmin" hidden><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span class="nav-label">Admin &amp; Integrations</span></button>
+    </nav>
+    <div class="side-foot"><button class="btn ghost sm" id="collapseBtn" title="Collapse sidebar" aria-label="Collapse sidebar">«</button></div>
+  </aside>
+  <main>
+    <div class="topbar"><button class="btn ghost" id="menuBtn" aria-label="Menu">☰</button><div class="crumb"><b id="wsLabel"></b><span id="viewTitle" class="muted"></span></div><select class="mk" id="mkSel" aria-label="Market"><option>UK</option><option>US</option><option>AU</option></select><div class="profile"><button class="avatar" id="profBtn" aria-label="Account" aria-haspopup="true"></button><div class="menu" id="profMenu" hidden><b id="pEmail"></b><span class="muted small" id="pRole"></span><button class="btn sm" id="signOut">Sign out</button></div></div></div>
+    <div id="ownerBanner" class="setup-banner" hidden></div>
+    <section id="v-queue"></section><section id="v-evidence" hidden></section><section id="v-pipeline" hidden></section><section id="v-admin" hidden></section>
+  </main>
+  <div id="scrim" hidden></div>
+  <aside id="drawer" hidden aria-label="SKU details"></aside>
+</div>
+<div id="toast" hidden></div>
+<script>
+/* ===== PREVIEW ONLY: a tiny in-page stand-in for Vercel and Supabase, loaded with sample data. Nothing here is saved or sent anywhere. ===== */
+(function () {
+  const ROLE = location.hash === '#operator' ? 'operator' : 'owner', CFG = {"rules":{"MIN_SOLD_30D":30,"MIN_STR":50,"MIN_UNIQUE_SELLERS":3,"MAX_TOP_SELLER_SHARE":50,"MAX_LISTING_AGE_DAYS":100,"PRICE_BANDS":{"UK":{"min":13,"max":40},"US":{"min":15,"max":50},"AU":{"min":22,"max":75}},"MAX_COST_SHARE":45,"MIN_NET_MARGIN":20,"TEST_SMALL_MIN_MARGIN":15,"AD_RATE_PCT":5,"FEE_MODELS":{"UK":{"fvf":12.8,"fixed":0.3,"feeVat":20,"buyerTax":0,"symbol":"£","currency":"GBP"},"US":{"fvf":13.25,"fixed":0.3,"feeVat":0,"buyerTax":7,"symbol":"$","currency":"USD"},"AU":{"fvf":13.2,"fixed":0.3,"feeVat":10,"buyerTax":0,"symbol":"A$","currency":"AUD"}},"MARKET_MAP":{"UK":"ebay.co.uk","US":"ebay.com","AU":"ebay.com.au"},"BATCH_SIZES":[10,20,30,50],"LIST_IT_STRONG":{"MIN_SOLD_30D":50,"MIN_STR":60,"MIN_UNIQUE_SELLERS":4,"MAX_TOP_SELLER_SHARE":40},"MIN_COST_ROOM_PCT":15,"LIST_IT_MIN_HEADROOM":30},"niches":[{"id":1,"name":"Laundry & Garment Care"},{"id":2,"name":"Closet & Wardrobe Organization"},{"id":3,"name":"Trash & Waste Management"},{"id":4,"name":"Cleaning Hardware & Refills"},{"id":5,"name":"Desk & Cable Management"},{"id":6,"name":"Filing, Archiving & Mailroom"},{"id":7,"name":"Shipping & Packaging Supplies"},{"id":8,"name":"Whiteboard & Planning Systems"},{"id":9,"name":"Dog Walking & Containment"},{"id":10,"name":"Pet Feeding & Spill Control"},{"id":11,"name":"Pet Grooming & Coat Tools"},{"id":12,"name":"Small-Animal & Bird Habitat Accessories"},{"id":13,"name":"Pantry & Dry-Goods Storage"},{"id":14,"name":"Food Prep Tools & Utensils"},{"id":15,"name":"Sink & Dish Drying Accessories"},{"id":16,"name":"Cookware Protection & Lids"},{"id":17,"name":"Plant Support & Propagation"},{"id":18,"name":"Soil, Mulch & Bed Edging"},{"id":19,"name":"Patio, Deck & Weatherproofing"},{"id":20,"name":"Camping & Utility Rigging"},{"id":21,"name":"Bathroom Counter & Shower Organization"},{"id":22,"name":"Under-Sink & Cabinet Pullouts"},{"id":23,"name":"Drawer Dividers & Modular Trays"},{"id":24,"name":"Entryway & Mudroom Storage"},{"id":25,"name":"Garage Wall & Tool Racks"},{"id":26,"name":"Shed & Yard Tool Accessories"},{"id":27,"name":"Automotive Interior Organizers"},{"id":28,"name":"Trunk & Cargo Tie-Downs"},{"id":29,"name":"Car Wash & Exterior Detailing"},{"id":30,"name":"Workshop Clamps, Jigs & Fasteners"},{"id":31,"name":"Sanding, Polishing & Surface Prep"},{"id":32,"name":"Paint Sundries & Masking Supplies"},{"id":33,"name":"Caulking, Sealing & Trim Hardware"},{"id":34,"name":"Door, Window & Draft Hardware"},{"id":35,"name":"Picture Hanging & Wall Anchors"},{"id":36,"name":"Sewing, Haberdashery & Repair Notions"},{"id":37,"name":"Craft Cutting, Mat & Ruler Tools"},{"id":38,"name":"Labels, Tags & Inventory Marking"},{"id":39,"name":"Retail Display & Signage Hardware"},{"id":40,"name":"Event & Tablecloth Fasteners"},{"id":41,"name":"Travel Compression & Pouch Systems"},{"id":42,"name":"Luggage Identification & Straps"},{"id":43,"name":"Sports Ball, Net & Gear Bags"},{"id":44,"name":"Racquet, Grip & Court Accessories"},{"id":45,"name":"Cycling Frame & Cargo Straps"},{"id":46,"name":"Fishing Tackle & Rig Organizers"},{"id":47,"name":"Key, Lanyard & EDC Hardware"},{"id":48,"name":"Shoe Care, Trees & Laces"},{"id":49,"name":"Seasonal Cover & Tarp Systems"},{"id":50,"name":"Pest Exclusion & Mesh Barriers"}]};
+  const day = n => new Date(Date.now() - n * 864e5).toISOString(), uid = (() => { let i = 100; return p => p + (++i); })();
+  const ME = { id: 'u-owner', email: ROLE === 'owner' ? 'you@northwind-resale.com' : 'sam@northwind-resale.com', role: ROLE };
+  const WS = [{ id: 'w1', name: 'Northwind Resale', plan_tier: 'agency', monthly_hunt_quota: 1000, hunts_used_this_month: 14, quota_period_start: day(3).slice(0, 7) + '-01', billing_status: 'active', stripe_customer_id: null, created_at: day(90) }, { id: 'w2', name: 'Harbour Home Goods', plan_tier: 'pro', monthly_hunt_quota: 100, hunts_used_this_month: 37, billing_status: 'active', stripe_customer_id: null, created_at: day(40) }, { id: 'w3', name: 'Clive Retail', plan_tier: 'free', monthly_hunt_quota: 5, hunts_used_this_month: 5, billing_status: 'trialing', stripe_customer_id: null, created_at: day(9) }];
+  const USERS = [{ id: 'u-owner', workspace_id: 'w1', email: 'you@northwind-resale.com', role: 'owner', disabled: false }, { id: 'u-sam', workspace_id: 'w1', email: 'sam@northwind-resale.com', role: 'operator', disabled: false }, { id: 'u-priya', workspace_id: 'w1', email: 'priya@northwind-resale.com', role: 'operator', disabled: false }, { id: 'u-dana', workspace_id: 'w2', email: 'dana@harbourhome.co.uk', role: 'client', disabled: false }, { id: 'u-clive', workspace_id: 'w3', email: 'clive@cliveretail.com', role: 'client', disabled: false }];
+  const F = CFG.rules.FEE_MODELS;
+  // Same formulas as the real server: revenue, fees, ad fee and the most you can pay in total for the item.
+  function eco(price, del, m) { const f = F[m], rev = price + del, vat = 1 + f.feeVat / 100, fees = (rev * (1 + f.buyerTax / 100) * f.fvf / 100 + f.fixed) * vat, ad = rev * 0.05 * vat, byShare = rev * 0.45, byMargin = rev - fees - ad - rev * 0.2, max = Math.max(0, Math.min(byShare, byMargin)); return { rev: +rev.toFixed(2), fees: +fees.toFixed(2), ad: +ad.toFixed(2), max: +max.toFixed(2), room: max / rev * 100, margin: +((rev - fees - ad - max) / rev * 100).toFixed(1) }; }
+  function mkSku(o) {
+    const m = o.m || 'UK', sym = F[m].symbol, e = eco(o.price, o.del, m), band = CFG.rules.PRICE_BANDS[m], S = CFG.rules.LIST_IT_STRONG;
+    const strong = { sold: o.sold >= S.MIN_SOLD_30D, str: o.str >= S.MIN_STR, sellers: o.sellers >= S.MIN_UNIQUE_SELLERS, share: o.share <= S.MAX_TOP_SELLER_SHARE, room: e.room >= CFG.rules.LIST_IT_MIN_HEADROOM };
+    const checks = [
+      { g: 1, label: 'Risk and VeRO', value: 'Clean', rule: 'No blocked terms or brand', pass: true },
+      { g: 2, label: 'Price', value: sym + o.price.toFixed(2), rule: sym + band.min + ' to ' + sym + band.max, pass: true },
+      { g: 2, label: 'Listing age', value: o.age + 'd', rule: '≤ 100d', pass: true },
+      { g: 3, label: '30d Sold', value: String(o.sold), rule: '≥ 30', pass: true, strong: strong.sold },
+      { g: 3, label: 'STR', value: Math.round(o.str) + '%', rule: '≥ 50%', pass: true, strong: strong.str },
+      { g: 3, label: 'Unique sellers', value: String(o.sellers), rule: '≥ 3', pass: true, strong: strong.sellers },
+      { g: 3, label: 'Top seller share', value: Math.round(o.share) + '%', rule: '≤ 50%', pass: true, strong: strong.share },
+      { g: 4, label: 'Max landed cost', value: sym + e.max.toFixed(2) + ' (' + Math.round(e.room) + '% of revenue)', rule: '≥ 15% of revenue', pass: true, strong: strong.room },
+      { g: 4, label: 'Net margin at max cost', value: e.margin + '%', rule: '≥ 20%', pass: true }];
+    const row = { id: uid('s'), workspace_id: 'w1', run_id: 'r1', market: m, niche: o.niche, query: o.q, item_id: String(o.item || (3e11 + Math.floor(Math.random() * 9e10))), exact_title: o.title, seller_id: 'seller' + o.sellers, brand: 'Unbranded', sold30d: o.sold, listing_sold30d: Math.round(o.sold / 3), active_count: Math.round(o.sold / o.str * 100 - o.sold), str: o.str, avg_price: o.price, avg_delivery: o.del, watchers: o.w || 12, unique_sellers: o.sellers, top_seller_share: o.share, listing_age_days: o.age,
+      item_specifics: o.spec || { Material: 'Polyester', Colour: 'White', Brand: 'Unbranded' }, revenue: e.rev, ebay_fees: e.fees, ad_fee: e.ad, max_landed_cost: e.max, margin_at_max: e.margin, checks, risk_scan: { scanned: 2 + Object.keys(o.spec || { a: 1, b: 2, c: 3 }).length, hits: o.hits || [] },
+      verdict: Object.values(strong).every(Boolean) ? 'LIST IT' : 'TEST SMALL', stage: o.stage || 'review', ad_rate: 5, total_cost: o.cost ?? null, margin: null, assigned_to: o.who || null, listed_item_id: o.listed || null, buy_cost: o.buy ?? null, listed_at: o.listed ? day(2) : null, evidence: [], created_at: day(o.created ?? 1), updated_at: day(0) };
+    if (row.total_cost !== null) { const rev = o.price + o.del, f = F[m], vat = 1 + f.feeVat / 100, fees = (rev * (1 + f.buyerTax / 100) * f.fvf / 100 + f.fixed) * vat, ad = rev * .05 * vat; row.margin = +((rev - fees - ad - row.total_cost) / rev * 100).toFixed(1); if (row.margin < 15 || row.total_cost / rev > .45) row.verdict = 'DO NOT LIST'; else if (row.margin < 20) row.verdict = 'TEST SMALL'; }
+    return row;
+  }
+  const LAUNDRY = 'Laundry & Garment Care', CLOSET = 'Closet & Wardrobe Organization', SHIP = 'Shipping & Packaging Supplies', DESK = 'Desk & Cable Management', PETF = 'Pet Feeding & Spill Control', DOGW = 'Dog Walking & Containment', SINK = 'Sink & Dish Drying Accessories', PATIO = 'Patio, Deck & Weatherproofing', DRAWER = 'Drawer Dividers & Modular Trays', TRAVEL = 'Travel Compression & Pouch Systems', GARD = 'Soil, Mulch & Bed Edging', CLEAN = 'Cleaning Hardware & Refills';
+  const SKUS = [
+    mkSku({ niche: LAUNDRY, q: 'Mesh Laundry Wash Bags', title: 'Mesh Laundry Wash Bags Set of 3 Zipped Delicates Bra Sock Protector', sold: 142, str: 74, sellers: 7, share: 26, price: 16.49, del: 0, age: 34, created: 0 }),
+    mkSku({ niche: LAUNDRY, q: 'Folding Clothes Drying Rack', title: 'Folding Clothes Drying Rack Indoor Laundry Airer 2 Tier Steel', sold: 96, str: 68, sellers: 6, share: 31, price: 27.99, del: 3.99, age: 61, created: 0 }),
+    mkSku({ niche: CLOSET, q: 'Non-Slip Hangers', title: 'Velvet Non-Slip Hangers 50 Pack Space Saving Wardrobe Organiser', sold: 118, str: 71, sellers: 5, share: 29, price: 24.5, del: 0, age: 47, created: 0 }),
+    mkSku({ niche: SHIP, q: 'Poly Mailers', title: 'Poly Mailers 25x35cm Self Seal Postage Bags 100 Pack Grey', sold: 131, str: 66, sellers: 8, share: 22, price: 14.99, del: 2.49, age: 22, created: 0 }),
+    mkSku({ niche: SHIP, q: 'Kraft Parcel Tape', title: 'Kraft Parcel Tape 48mm x 50m Brown Paper Eco Packing Tape 6 Rolls', sold: 64, str: 58, sellers: 4, share: 41, price: 17.95, del: 0, age: 78, created: 0 }),
+    mkSku({ niche: DESK, q: 'Under Desk Cord Tray', title: 'Under Desk Cord Management Tray Metal Mesh No Drill 40cm', sold: 52, str: 63, sellers: 4, share: 37, price: 15.99, del: 2.99, age: 55, created: 1 }),
+    mkSku({ niche: PETF, q: 'Pet Bowl Mat', title: 'Pet Bowl Mat Non-Slip Silicone Dog Cat Feeding Placemat 48x30cm', sold: 88, str: 72, sellers: 6, share: 28, price: 14.25, del: 1.99, age: 29, created: 1 }),
+    mkSku({ niche: DOGW, q: 'Dog Poo Bag Dispenser', title: 'Dog Poo Bag Dispenser Leash Clip with 3 Refill Rolls', sold: 47, str: 55, sellers: 3, share: 46, price: 13.49, del: 1.49, age: 83, created: 1 }),
+    mkSku({ niche: SINK, q: 'Dish Drying Mat', title: 'Silicone Dish Drying Mat Heat Resistant Worktop Protector 60x45cm', sold: 73, str: 61, sellers: 5, share: 33, price: 15.5, del: 0, age: 40, created: 1, hits: [{ term: 'heat resistant', where: 'Title' }], spec: { Material: 'Silicone', Features: 'Heat resistant', Brand: 'Unbranded' } }),
+    mkSku({ niche: PATIO, q: 'Garden Furniture Cover', title: 'Waterproof Garden Furniture Cover Patio Table Chair Protector 123x61cm', sold: 58, str: 57, sellers: 4, share: 39, price: 21.99, del: 3.49, age: 71, created: 2, hits: [{ term: 'waterproof', where: 'Title' }], spec: { Material: 'Oxford fabric', Features: 'Waterproof', Brand: 'Unbranded' } }),
+    mkSku({ niche: DRAWER, q: 'Adjustable Drawer Dividers', title: 'Adjustable Drawer Dividers Bamboo Expandable Kitchen Organiser 4 Pack', sold: 41, str: 54, sellers: 3, share: 44, price: 22.99, del: 0, age: 66, created: 2 }),
+    mkSku({ niche: TRAVEL, q: 'Packing Cubes', title: 'Packing Cubes Set of 4 Lightweight Suitcase Organiser Pouches', sold: 109, str: 69, sellers: 6, share: 27, price: 18.99, del: 0, age: 19, created: 2, stage: 'approved', who: 'u-sam', cost: 6.2 }),
+    mkSku({ niche: GARD, q: 'Garden Kneeling Pad', title: 'Garden Kneeling Pad Thick Foam Gardening Cushion 40x22cm', sold: 69, str: 62, sellers: 5, share: 30, price: 13.95, del: 2.5, age: 52, created: 3, stage: 'approved', who: 'u-priya', cost: 4.1 }),
+    mkSku({ niche: CLEAN, q: 'Microfibre Cleaning Cloths', title: 'Microfibre Cleaning Cloths 10 Pack Lint Free Streak Free 30x30cm', sold: 124, str: 70, sellers: 7, share: 24, price: 13.99, del: 0, age: 31, created: 4, stage: 'listed', who: 'u-sam', cost: 4.4, listed: '305551234567', buy: 3.9 }),
+    mkSku({ niche: SHIP, q: 'Direct Thermal Label Rolls', title: 'Direct Thermal Label Rolls 100x150mm Shipping Labels 4 Rolls 500 Each', sold: 83, str: 65, sellers: 5, share: 32, price: 29.99, del: 0, age: 44, created: 5, stage: 'closed', cost: 14.5 }),
+    mkSku({ m: 'US', niche: LAUNDRY, q: 'Mesh Laundry Wash Bags', title: 'Mesh Laundry Wash Bags 6 Pack Zippered Delicates Wash Bag Set', sold: 156, str: 73, sellers: 8, share: 25, price: 18.99, del: 0, age: 28, created: 1 }),
+    mkSku({ m: 'US', niche: CLOSET, q: 'Non-Slip Hangers', title: 'Velvet Hangers 50 Pack Non Slip Closet Organizer Space Saving', sold: 201, str: 77, sellers: 9, share: 21, price: 29.99, del: 0, age: 36, created: 1 }),
+    mkSku({ m: 'US', niche: PETF, q: 'Pet Bowl Mat', title: 'Silicone Pet Food Mat Non Slip Dog Cat Bowl Placemat 24x16 in', sold: 72, str: 58, sellers: 4, share: 38, price: 16.5, del: 2.99, age: 64, created: 2 }),
+    mkSku({ m: 'AU', niche: SHIP, q: 'Poly Mailers', title: 'Poly Mailers 25x35cm Self Seal Courier Bags 100 Pack', sold: 66, str: 59, sellers: 4, share: 40, price: 28.5, del: 0, age: 50, created: 2 })
+  ];
+  const NOTES = [{ id: 1, sku_id: SKUS[11].id, author_email: 'sam@northwind-resale.com', body: 'Supplier quote came back at £6.20 landed, 500 unit MOQ. Approving for a small test.', created_at: day(1) }];
+  const LOGS = [{ id: 1, workspace_id: 'w1', actor_email: 'you@northwind-resale.com', action: 'hunt_run', detail: { market: 'UK', niche: 'all' }, created_at: day(0) }, { id: 2, workspace_id: 'w1', actor_email: 'sam@northwind-resale.com', action: 'stage', detail: { to: 'approved' }, sku_id: SKUS[11].id, created_at: day(1) }, { id: 3, workspace_id: 'w2', actor_email: 'dana@harbourhome.co.uk', action: 'cost', detail: { total_cost: 5.2 }, created_at: day(2) }];
+  const HOOKS = [{ id: 'h1', workspace_id: 'w1', url: 'https://n8n.northwind-resale.com/webhook/list-it', events: ['sku.list_it', 'hunt.completed'], active: true, last_status: 'ok 200', last_sent_at: day(0) }];
+  let RUN = { id: 'r1', status: 'completed', created_at: day(0), metrics: { queries_swept: 20, queries_passed: 6, queries_skipped: 0, errors: 0, raw_listings: 214, filtered: { risk: 23, price_age: 61, demand: 74, economics: 3 }, saved: 15, duplicates: 0, list_it: 9, test_small: 6 } };
+  let FAILED = [{ query: 'Wash Bag Delicates', reasons: ['Sold 22 < 30', 'Top Seller 55% > 50%'] }, { query: 'Dish Drying Mat Silicone', reasons: ['Unique Sellers 2 < 3'] }, { query: 'Pet Bowl Stand', reasons: ['Blocked term "glass"'] }, { query: 'Cord Cover Sleeve', reasons: ['Price £8.50 < £13'] }, { query: 'Tarp Clips Heavy Duty', reasons: ['STR 38% < 50%'] }];
+  const NEWSKUS = [['Wall Mounted Tool Rack', 'Garage Wall & Tool Racks', 'Wall Mounted Tool Rack Steel Garage Hanging Storage 60cm', 84, 67, 6, 28, 24.99, 3.5, 26], ['Hose Pipe Hanger', 'Shed & Yard Tool Accessories', 'Hose Pipe Hanger Galvanised Steel Wall Mounted Bracket 30cm', 55, 59, 4, 38, 14.95, 2.99, 47], ['Cabinet Shelf Riser', 'Under-Sink & Cabinet Pullouts', 'Cabinet Shelf Riser Steel Kitchen Cupboard Stacker 30x20cm', 71, 64, 5, 30, 19.5, 0, 38], ['Sewing Clips', 'Sewing, Haberdashery & Repair Notions', 'Sewing Clips 100 Pack Quilting Fabric Binding Clips Assorted', 93, 70, 6, 27, 13.75, 1.99, 21]];
+  const J = (s, b) => ({ status: s, ok: s < 400, text: async () => b === undefined ? '' : JSON.stringify(b), json: async () => b });
+  const mine = () => SKUS.filter(s => s.workspace_id === 'w1');
+  window.fetch = async function (u, o) {
+    o = o || {}; const url = new URL(u, location.href), p = url.pathname, m = o.method || 'GET', body = o.body && typeof o.body === 'string' ? JSON.parse(o.body) : null, q = url.searchParams;
+    await new Promise(r => setTimeout(r, 60));
+    if (p === '/api/config') return J(200, { ready: true, dbOk: true, needsBootstrap: false, showSetup: false, missing: [], supabaseUrl: 'https://preview.supabase.co', supabaseAnonKey: 'preview', niches: CFG.niches, rules: CFG.rules });
+    if (p === '/auth/v1/token') return J(200, { access_token: 'preview', refresh_token: 'preview' });
+    if (p === '/api/me') { const w = WS[0], owner = ROLE === 'owner', out = { user: ME, workspace: { id: w.id, name: w.name, plan_tier: w.plan_tier, billing_status: w.billing_status, monthly_hunt_quota: w.monthly_hunt_quota, hunts_used: w.hunts_used_this_month }, huntsEnabled: true }; if (owner) { out.setup = { env: { SOLD_COMPS_API_KEY: true, SOLD_COMPS_API_URL: true, SUPABASE_URL: true, SUPABASE_ANON_KEY: true, SUPABASE_SERVICE_ROLE_KEY: true, ADMIN_EMAIL: true } }; if (q.get('diagnostics')) out.diagnostics = ['Users table', 'SKUs table', 'Hunt runs table', 'Integrations table'].map(name => ({ name, ok: true })); } return J(200, out); }
+    if (p === '/api/hunt') {
+      await new Promise(r => setTimeout(r, 1400)); const mk = body.market, add = NEWSKUS.map(n => mkSku({ m: mk, niche: n[1], q: n[0], title: n[2], sold: n[3], str: n[4], sellers: n[5], share: n[6], price: n[7], del: n[8], age: n[9], created: 0 }));
+      SKUS.unshift(...add); WS[0].hunts_used_this_month++; const li = add.filter(s => s.verdict === 'LIST IT').length;
+      RUN = { id: uid('r'), status: 'completed', created_at: new Date().toISOString(), metrics: { queries_swept: body.batchSize, queries_passed: add.length, queries_skipped: 0, errors: 0, raw_listings: 190, filtered: { risk: 17, price_age: 52, demand: 61, economics: 2 }, saved: add.length, duplicates: 0, list_it: li, test_small: add.length - li } };
+      return J(200, { ok: true, run: RUN, metrics: RUN.metrics, quota: { used: WS[0].hunts_used_this_month, quota: WS[0].monthly_hunt_quota }, failedQueries: FAILED });
+    }
+    if (p === '/api/admin') { if (body.action === 'overview') return J(200, { workspaces: WS.map(w => Object.assign({}, w, { sku_count: SKUS.filter(s => s.workspace_id === w.id).length || (w.id === 'w2' ? 48 : 11) })), users: USERS }); if (body.action === 'audit') return J(200, { logs: LOGS }); return J(200, { ok: true }); }
+    if (p === '/api/integrations/webhook') return J(200, m === 'GET' ? { webhooks: HOOKS, events: ['sku.list_it', 'hunt.completed'] } : { ok: true, status: 'ok 200', secret: 'preview-secret-not-real-0123456789' });
+    if (p === '/api/integrations/emit') return J(200, { ok: true });
+    if (p === '/rest/v1/skus') { if (m === 'PATCH') { const s = SKUS.find(x => x.id === q.get('id').replace('eq.', '')); Object.assign(s, body, { updated_at: new Date().toISOString() }); LOGS.unshift({ id: uid('l'), workspace_id: 'w1', sku_id: s.id, actor_email: ME.email, action: body.stage ? 'stage' : 'cost', detail: body, created_at: new Date().toISOString() }); return J(200, [s]); } return J(200, mine()); }
+    if (p === '/rest/v1/users') return J(200, USERS.filter(x => x.workspace_id === 'w1'));
+    if (p === '/rest/v1/hunt_runs') return J(200, [RUN]);
+    if (p === '/rest/v1/pipeline_notes') { if (m === 'POST') { NOTES.push(Object.assign({ id: uid('n'), created_at: new Date().toISOString() }, body)); return J(201); } const id = (q.get('sku_id') || '').replace('eq.', ''); return J(200, NOTES.filter(n => n.sku_id === id)); }
+    if (p === '/rest/v1/audit_logs') { const id = (q.get('sku_id') || '').replace('eq.', ''); return J(200, LOGS.filter(l => l.sku_id === id).slice(0, 20)); }
+    if (p.startsWith('/storage/')) return J(400, { error: 'Screenshot upload is not available in the preview' });
+    return J(404, { error: 'Not available in the preview' });
+  };
+  localStorage.setItem('ebw.rt', 'preview');
+  window.addEventListener('DOMContentLoaded', () => { const b = document.createElement('button'); b.id = 'pvChip'; b.textContent = 'Preview with sample data · viewing as ' + ROLE + ' · switch'; b.title = 'Switch between the owner and operator view'; b.onclick = () => { location.hash = ROLE === 'owner' ? '#operator' : ''; location.reload(); }; b.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:90;font:500 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:999px;border:1px solid #E6E9EE;background:#fff;color:#64707D;cursor:pointer'; document.body.appendChild(b); });
+})();
+</script>
+<script>
+'use strict';
+/* =====================================================================================
+   eBay Operator Workbench: browser app
+   Sections: 1 helpers, 2 sign-in, 3 data, 4 unit economics, 5 views, 6 drawer, 7 admin, 8 start-up.
+   Data lives in Supabase (row-level security by workspace). The only thing kept in the browser is the
+   sign-in refresh token. Secrets never reach this file: hunts and admin work run on Vercel.
+   ===================================================================================== */
+
+/* ---------- 1. Helpers ---------- */
+const $ = (s, el) => (el || document).querySelector(s), $$ = (s, el) => [...(el || document).querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const A = { cfg: null, token: '', refresh: '', me: null, view: 'queue', skus: [], users: [], run: null, failed: [], drawer: null, busy: false, adminTab: 'setup', admin: null, hooks: [], filter: { verdict: 'ALL', q: '' }, market: 'UK', niche: 'all', opts: { batch: 20, seeds: '', repeat: false }, newSecret: '' };
+const RULES = () => A.cfg.rules;
+const sym = m => RULES().FEE_MODELS[m].symbol;
+const fmt = (n, d) => (n === null || n === undefined || n === '' || !Number.isFinite(+n)) ? '–' : (+n).toFixed(d || 0);
+const money = (m, n, d) => (n === null || n === undefined || n === '' || !Number.isFinite(+n)) ? '–' : sym(m) + (+n).toFixed(d === undefined ? 2 : d);
+const pillClass = v => v === 'LIST IT' ? 'p-list' : v === 'TEST SMALL' ? 'p-test' : 'p-no';
+const pill = v => '<span class="pill ' + pillClass(v) + '">' + esc(v) + '</span>';
+const itemUrl = s => 'https://www.' + RULES().MARKET_MAP[s.market] + '/itm/' + encodeURIComponent(s.item_id);
+let toastTimer; function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.className = bad ? 'bad' : ''; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 6000 : 2800); }
+const copy = (text, msg) => navigator.clipboard.writeText(text).then(() => toast(msg || 'Copied'), () => toast('Copy failed', true));
+const when = iso => iso ? new Date(iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '';
+
+/* ---------- 2. Sign-in (Supabase Auth over plain fetch) ---------- */
+function setSession(d) { A.token = d.access_token; A.refresh = d.refresh_token; localStorage.setItem('ebw.rt', A.refresh); }
+async function authCall(path, body) {
+  const r = await fetch(A.cfg.supabaseUrl + '/auth/v1/' + path, { method: 'POST', headers: { apikey: A.cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error_description || d.msg || 'Sign-in failed'); return d;
+}
+async function refreshSession() {
+  if (!A.refresh) return false;
+  try { setSession(await authCall('token?grant_type=refresh_token', { refresh_token: A.refresh })); return true; } catch (e) { return false; }
+}
+function signOut() { localStorage.removeItem('ebw.rt'); location.reload(); }
+
+/* ---------- 3. Data access ---------- */
+// One fetch wrapper for Supabase and for our own /api functions. Retries once with a fresh token.
+async function http(url, opts, retry) {
+  opts = opts || {}; const h = Object.assign({}, opts.headers || {}); let body = opts.body;
+  if (A.token) h.Authorization = 'Bearer ' + A.token;
+  if (A.cfg && url.startsWith(A.cfg.supabaseUrl)) h.apikey = A.cfg.supabaseAnonKey;
+  if (body !== undefined && !opts.raw) { body = JSON.stringify(body); h['Content-Type'] = 'application/json'; }
+  const r = await fetch(url, { method: opts.method || 'GET', headers: h, body });
+  if (r.status === 401 && retry !== false && A.refresh && await refreshSession()) return http(url, opts, false);
+  const text = await r.text(); let data = null; try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+  if (!r.ok) { const e = new Error((data && (data.error || data.message || data.msg)) || 'Request failed (' + r.status + ')'); e.status = r.status; throw e; }
+  return data;
+}
+const rest = (p, o) => http(A.cfg.supabaseUrl + '/rest/v1/' + p, o);
+const api = (p, body, method) => http('/api/' + p, { method: method || (body ? 'POST' : 'GET'), body });
+const loadSkus = async () => { A.skus = await rest('skus?select=*&order=created_at.desc&limit=1000'); };
+const loadRun = async () => { const r = await rest('hunt_runs?select=*&order=created_at.desc&limit=1'); A.run = r[0] || null; };
+const loadUsers = async () => { A.users = await rest('users?select=id,email,role,disabled&order=email'); };
+async function patchSku(id, patch) {
+  const rows = await rest('skus?id=eq.' + id, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: patch });
+  if (rows[0]) { const i = A.skus.findIndex(s => s.id === id); if (i >= 0) A.skus[i] = rows[0]; } renderAll(); return rows[0];
+}
+
+/* ---------- 4. Unit economics (same formulas as api/hunt.js; the numbers come from api/config.js) ---------- */
+// Revenue = price + delivery. Net profit = revenue - total cost - eBay fees - ad fee. Margin = profit / revenue.
+function econ(s, cost) {
+  const f = RULES().FEE_MODELS[s.market], rev = +s.avg_price + +s.avg_delivery, vat = 1 + f.feeVat / 100;
+  const fees = (rev * (1 + f.buyerTax / 100) * f.fvf / 100 + f.fixed) * vat, ad = rev * (+s.ad_rate || RULES().AD_RATE_PCT) / 100 * vat;
+  const out = { rev, fees, ad };
+  if (cost !== null && cost !== undefined && cost !== '' && Number.isFinite(+cost)) { out.profit = rev - fees - ad - +cost; out.margin = out.profit / rev * 100; out.share = +cost / rev * 100; }
+  return out;
+}
+const huntVerdict = s => (s.checks || []).every(c => c.strong !== false) ? 'LIST IT' : 'TEST SMALL';   // what the hunt decided before any supplier cost
+function verdictFor(s, cost) {
+  const e = econ(s, cost), R = RULES(); if (e.margin === undefined) return { verdict: huntVerdict(s), e };
+  let v; if (e.margin < R.TEST_SMALL_MIN_MARGIN || e.share > R.MAX_COST_SHARE) v = 'DO NOT LIST'; else if (e.margin >= R.MIN_NET_MARGIN) v = huntVerdict(s); else v = 'TEST SMALL';
+  return { verdict: v, e };
+}
+async function saveCost(s, raw) {
+  const cost = raw === '' ? null : +raw; if (cost !== null && (!Number.isFinite(cost) || cost < 0)) return toast('Enter a cost of 0 or more', true);
+  const { verdict, e } = verdictFor(s, cost), was = s.verdict;
+  await patchSku(s.id, { total_cost: cost, margin: cost === null ? null : +e.margin.toFixed(1), verdict });
+  if (verdict === 'LIST IT' && was !== 'LIST IT') api('integrations/emit', { sku_id: s.id }).catch(() => {});   // lets connected tools know
+  toast(cost === null ? 'Cost cleared' : 'Saved. Verdict: ' + verdict);
+}
+
+/* ---------- 5. Views ---------- */
+const TITLES = { queue: 'Review Queue', evidence: 'Evidence & Margins', pipeline: 'Pipeline', admin: 'Admin & Integrations' };
+function show(view) { A.view = view; closeDrawer(); $('#app').classList.remove('menu'); renderAll(); if (view === 'admin') loadAdmin(); }
+function renderAll() {
+  $$('.nav-item').forEach(b => b.classList.toggle('on', b.dataset.view === A.view));
+  ['queue', 'evidence', 'pipeline', 'admin'].forEach(v => { $('#v-' + v).hidden = v !== A.view; });
+  $('#viewTitle').textContent = TITLES[A.view];
+  const mine = A.skus.filter(s => s.market === A.market);
+  $('#cQueue').textContent = mine.filter(s => s.stage === 'review').length || ''; $('#cPipe').textContent = mine.filter(s => ['approved', 'listed'].includes(s.stage)).length || '';
+  $('#wsLabel').textContent = A.me.workspace.name; $('#mkSel').value = A.market;
+  if (A.view === 'queue') renderQueue(); if (A.view === 'evidence') renderEvidence(); if (A.view === 'pipeline') renderPipeline(); if (A.view === 'admin') renderAdmin();
+  if (A.drawer) renderDrawer();
+}
+
+// ---- Review Queue: sticky hunt toolbar, metric strip, verified titles ----
+// One flat, sticky filter bar: search, market, niche, status, hunt options and the Run Verified Hunt button.
+function setMarket(m) { A.market = m; renderAll(); }
+function renderQueue() {
+  const el = $('#v-queue'), R = RULES();
+  if (!$('#fSearch', el)) {   // build the bar once so typing is never interrupted
+    el.innerHTML = '<div class="bar">' +
+      '<input id="fSearch" type="search" placeholder="Search titles, items, niches" aria-label="Search">' +
+      '<select id="fMarket" aria-label="Market"><option>UK</option><option>US</option><option>AU</option></select>' +
+      '<select id="fNiche" aria-label="Niche"><option value="all">All niches</option>' + A.cfg.niches.map(n => '<option value="' + n.id + '">' + esc(n.name) + '</option>').join('') + '</select>' +
+      '<div class="seg" id="fStatus"></div><span class="grow"></span>' +
+      '<details class="opts" id="hOpts"><summary class="btn">Hunt options</summary><div class="opts-pop">' +
+        '<label class="field"><span>Batch size (search phrases per hunt)</span><select id="hBatch">' + R.BATCH_SIZES.map(n => '<option' + (n === A.opts.batch ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+        '<label class="field"><span>Seed keywords (optional)</span><input id="hSeeds" placeholder="e.g. wash bag, drying rack"></label>' +
+        '<label class="check"><input type="checkbox" id="hRepeat"> Include already hunted</label><div class="muted small" id="hQuota"></div></div></details>' +
+      '<button class="btn primary" id="hRun">Run Verified Hunt</button></div><div id="hMetrics"></div><div id="hTable"></div>';
+    $('#hRun').onclick = runHunt;
+    $('#fSearch').oninput = e => { A.filter.q = e.target.value; renderQueueTable(); };
+    $('#fMarket').onchange = e => setMarket(e.target.value);
+    $('#fNiche').onchange = e => { A.niche = e.target.value; renderQueueTable(); };
+    $('#hBatch').onchange = e => { A.opts.batch = +e.target.value; }; $('#hSeeds').oninput = e => { A.opts.seeds = e.target.value; }; $('#hRepeat').onchange = e => { A.opts.repeat = e.target.checked; };
+  }
+  $('#fMarket').value = A.market; $('#fNiche').value = A.niche;
+  $('#fStatus').innerHTML = ['ALL', 'LIST IT', 'TEST SMALL', 'DO NOT LIST'].map(v => '<button class="chip' + (A.filter.verdict === v ? ' on' : '') + '" data-v="' + v + '">' + (v === 'ALL' ? 'All' : v) + '</button>').join('');
+  $$('#fStatus [data-v]').forEach(b => { b.onclick = () => { A.filter.verdict = b.dataset.v; renderQueue(); }; });
+  const w = A.me.workspace; $('#hQuota').textContent = 'Hunts this month: ' + w.hunts_used + ' / ' + w.monthly_hunt_quota;
+  const enabled = A.me.huntsEnabled; $('#hRun').disabled = A.busy || !enabled; $('#hRun').textContent = A.busy ? 'Hunting… up to a minute' : 'Run Verified Hunt'; $('#hRun').title = enabled ? '' : 'Hunts are not enabled yet. Ask the account owner.';
+  renderMetrics(); renderQueueTable();
+}
+function renderMetrics() {
+  const m = A.run && A.run.metrics, el = $('#hMetrics'); if (!m || !m.filtered) { el.innerHTML = ''; return; }
+  const f = m.filtered, tot = f.risk + f.price_age + f.demand + f.economics, cell = (v, l) => '<div class="metric"><b>' + v + '</b><span>' + l + '</span></div>';
+  el.innerHTML = '<div class="metrics">' + cell(m.queries_swept, 'phrases swept') + cell(m.raw_listings, 'raw listings') + cell(tot, 'filtered out') + cell(f.risk, 'risk / VeRO') + cell(f.price_age, 'price / age') + cell(f.demand, 'demand / competition') + cell(f.economics, 'margin') + cell(m.saved, 'titles saved (' + m.list_it + ' list it, ' + m.test_small + ' test small)') + '</div>' +
+    (A.failed.length ? '<details class="why"><summary>Why ' + A.failed.length + ' phrases were filtered</summary>' + A.failed.map(f => '<div><b>' + esc(f.query) + '</b> <span class="muted">' + esc(f.reasons.join(' · ')) + '</span></div>').join('') + '</details>' : '') +
+    (m.errors || m.queries_skipped ? '<div class="muted small" style="margin:-8px 0 12px">' + (m.errors ? m.errors + ' phrases hit provider errors. ' : '') + (m.queries_skipped ? m.queries_skipped + ' phrases ran out of time and can be hunted again.' : '') + '</div>' : '');
+}
+// Rows for the active market. With bar=true the search, niche and status filters apply too.
+function filtered(stages, bar) {
+  const q = A.filter.q.trim().toLowerCase(), v = A.filter.verdict, nn = (A.cfg.niches.find(n => String(n.id) === String(A.niche)) || {}).name, rank = { 'LIST IT': 0, 'TEST SMALL': 1, 'DO NOT LIST': 2 };
+  return A.skus.filter(s => stages.includes(s.stage) && s.market === A.market && (!bar || ((v === 'ALL' || s.verdict === v) && (!nn || s.niche === nn) && (!q || (s.exact_title + ' ' + s.niche + ' ' + s.item_id).toLowerCase().includes(q)))))
+    .sort((a, b) => rank[a.verdict] - rank[b.verdict] || b.sold30d - a.sold30d);
+}
+function renderQueueTable() {
+  const rows = filtered(['review'], true);
+  $('#hTable').innerHTML = rows.length ? '<div class="panel"><table class="stack"><thead><tr><th>Listing</th><th>Verdict</th><th class="num">30d sold</th><th class="num">STR</th><th class="num">Price + delivery</th><th class="num">Sellers</th><th class="num">Cost room</th></tr></thead><tbody>' +
+    rows.map(s => '<tr class="clickable" data-id="' + s.id + '"><td class="listing"><div class="title">' + esc(s.exact_title) + '</div><div class="sub">' + esc(s.niche) + ' · ' + s.market + ' · item ' + esc(s.item_id) + '</div></td><td data-l="Verdict">' + pill(s.verdict) + '</td><td class="num" data-l="30d sold">' + fmt(s.sold30d) + '</td><td class="num" data-l="STR">' + fmt(s.str) + '%</td><td class="num" data-l="Price">' + money(s.market, s.avg_price) + ' + ' + money(s.market, s.avg_delivery) + '</td><td class="num" data-l="Sellers">' + fmt(s.unique_sellers) + ' · top ' + fmt(s.top_seller_share) + '%</td><td class="num" data-l="Cost room">' + (s.total_cost !== null ? money(s.market, s.total_cost) + ' · ' + fmt(s.margin, 1) + '%' : 'up to ' + money(s.market, s.max_landed_cost)) + '</td></tr>').join('') + '</tbody></table></div>'
+    : '<div class="panel"><div class="empty">' + (A.skus.some(s => s.market === A.market) ? 'Nothing matches these filters.' : 'No verified titles for ' + A.market + ' yet. Choose a niche, then press Run Verified Hunt. Only titles that pass every gate appear here.') + '</div></div>';
+  $$('#hTable tr.clickable').forEach(tr => { tr.onclick = () => openDrawer(tr.dataset.id); });
+}
+async function runHunt() {
+  const seeds = A.opts.seeds.split(',').map(s => s.trim()).filter(Boolean);
+  A.busy = true; $('#hOpts').open = false; renderQueue();
+  try {
+    const d = await api('hunt', { market: A.market, niche: A.niche, batchSize: A.opts.batch, seeds, repeat: A.opts.repeat });
+    A.run = d.run; A.failed = d.failedQueries || []; A.me.workspace.hunts_used = d.quota.used; A.me.workspace.monthly_hunt_quota = d.quota.quota;
+    await loadSkus(); toast('Hunt finished: ' + d.metrics.saved + ' verified titles saved');
+  } catch (e) { toast(e.message, true); } finally { A.busy = false; renderAll(); }
+}
+
+// ---- Evidence & Margins: one worksheet for cost, margin and screenshots ----
+function renderEvidence() {
+  const rows = filtered(['review', 'approved', 'listed'], false), el = $('#v-evidence');
+  el.innerHTML = rows.length ? '<div class="panel"><table class="stack"><thead><tr><th>Listing</th><th class="num">Order revenue</th><th class="num">Max landed cost</th><th class="num">Total Cost</th><th class="num">Net margin</th><th>Verdict</th><th class="num">Evidence</th></tr></thead><tbody>' +
+    rows.map(s => { const e = econ(s, s.total_cost); return '<tr class="clickable" data-id="' + s.id + '"><td class="listing"><div class="title">' + esc(s.exact_title) + '</div><div class="sub">' + esc(s.niche) + ' · ' + s.market + '</div></td><td class="num" data-l="Revenue">' + money(s.market, e.rev) + '</td><td class="num" data-l="Max cost">' + money(s.market, s.max_landed_cost) + '</td><td class="num" data-l="Total Cost"><input class="cost-in" type="number" step="0.01" min="0" inputmode="decimal" data-cost="' + s.id + '" value="' + (s.total_cost ?? '') + '" placeholder="0.00"></td><td class="num" data-l="Margin">' + (e.margin === undefined ? '–' : fmt(e.margin, 1) + '%') + '</td><td data-l="Verdict">' + pill(s.verdict) + '</td><td class="num" data-l="Evidence">' + (s.evidence || []).length + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    : '<div class="panel"><div class="empty">Nothing to work on yet.</div></div>';
+  $$('#v-evidence tr.clickable').forEach(tr => { tr.onclick = e => { if (!e.target.closest('input')) openDrawer(tr.dataset.id); }; });
+  $$('#v-evidence [data-cost]').forEach(i => { i.onchange = () => saveCost(A.skus.find(s => s.id === i.dataset.cost), i.value).catch(e => toast(e.message, true)); });
+}
+
+// ---- Pipeline: approved, listed, closed ----
+function renderPipeline() {
+  const cols = [['approved', 'Approved'], ['listed', 'Listed'], ['closed', 'Closed']], who = id => (A.users.find(u => u.id === id) || {}).email || '';
+  $('#v-pipeline').innerHTML = '<div class="board">' + cols.map(([st, label]) => { const items = A.skus.filter(s => s.stage === st && s.market === A.market);
+    return '<div class="col"><h3>' + label + '<span>' + items.length + '</span></h3>' + (items.map(s => '<div class="card" data-id="' + s.id + '"><div class="title">' + esc(s.exact_title) + '</div><div class="sub">' + esc(s.niche) + ' · ' + s.market + (s.listed_item_id ? ' · listed ' + esc(s.listed_item_id) : '') + '</div><div class="row">' + pill(s.verdict) + '<span class="sub">' + esc(who(s.assigned_to).split('@')[0] || 'Unassigned') + (s.margin !== null ? ' · ' + fmt(s.margin, 1) + '%' : '') + '</span></div></div>').join('') || '<div class="sub" style="padding:8px 6px">Nothing here</div>') + '</div>'; }).join('') + '</div>';
+  $$('#v-pipeline .card').forEach(c => { c.onclick = () => openDrawer(c.dataset.id); });
+}
+
+/* ---------- 6. SKU drawer ---------- */
+// Wraps the given claim words in <mark> inside already-safe text.
+function highlight(text, terms) {
+  if (!terms.length) return esc(text);
+  const rx = new RegExp('(' + terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s-]+')).join('|') + ')', 'gi');
+  return String(text).split(rx).map((p, i) => i % 2 ? '<mark>' + esc(p) + '</mark>' : esc(p)).join('');
+}
+// VeRO risk scan: every SKU here already passed Gate 1. This shows what was scanned and highlights claim words worth a human look.
+function riskHTML(s) {
+  const rs = s.risk_scan || {}, hits = rs.hits || [], terms = [...new Set(hits.map(h => h.term))], spec = s.item_specifics || {}, keys = Object.keys(spec);
+  return '<div class="sub" style="margin-bottom:8px">Gate 1 passed. The title, brand and ' + keys.length + ' item specifics contain no blocked terms or brands.</div><div class="hl">' + highlight(s.exact_title, terms) + '</div>' +
+    (hits.length ? '<div class="warn small" style="margin-top:8px">Claim words to double check before you copy this listing: ' + hits.map(h => esc(h.term) + ' (' + esc(h.where) + ')').join(', ') + '</div>' : '<div class="ok small" style="margin-top:8px">No claim words such as waterproof or certified were found.</div>') +
+    (keys.length ? '<div class="kv" style="margin-top:10px">' + keys.map(k => '<div class="k">' + esc(k) + '</div><div class="right">' + highlight(spec[k], terms) + '</div>').join('') + '</div>' : '');
+}
+async function openDrawer(id) { A.drawer = id; A.dData = { notes: [], logs: [], urls: {} }; renderDrawer(); loadDrawerData(id); }
+function closeDrawer() { A.drawer = null; $('#drawer').hidden = true; $('#scrim').hidden = true; }
+async function loadDrawerData(id) {
+  try {
+    const [notes, logs] = await Promise.all([rest('pipeline_notes?sku_id=eq.' + id + '&select=*&order=created_at.asc'), rest('audit_logs?sku_id=eq.' + id + '&select=*&order=created_at.desc&limit=20')]);
+    if (A.drawer !== id) return; A.dData.notes = notes; A.dData.logs = logs; renderDrawer();
+    const s = A.skus.find(x => x.id === id);
+    for (const p of (s.evidence || [])) { if (!A.dData.urls[p]) { try { const d = await http(A.cfg.supabaseUrl + '/storage/v1/object/sign/evidence/' + p, { method: 'POST', body: { expiresIn: 3600 } }); A.dData.urls[p] = A.cfg.supabaseUrl + '/storage/v1' + d.signedURL; } catch (e) {} } }
+    if (A.drawer === id) renderDrawer();
+  } catch (e) { toast(e.message, true); }
+}
+function renderDrawer() {
+  const s = A.skus.find(x => x.id === A.drawer); if (!s) return closeDrawer();
+  const d = $('#drawer'), keep = { top: ($('.d-body', d) || {}).scrollTop || 0, cost: $('#dCost') ? $('#dCost').value : null }, e = econ(s, s.total_cost), canWork = true;
+  const mark = c => c.pass === false ? '<span class="bad">✕</span>' : c.strong === false ? '<span class="warn" title="Passes, but below the strong LIST IT level">!</span>' : '<span class="ok">✓</span>';
+  const stageBtns = { review: [['approved', 'Approve', 'primary'], ['rejected', 'Reject', '']], approved: [['review', 'Back to review', ''], ['rejected', 'Reject', '']], listed: [['closed', 'Close', 'primary']], closed: [['listed', 'Reopen', '']], rejected: [['review', 'Restore to review', '']] }[s.stage] || [];
+  d.hidden = false; $('#scrim').hidden = false;
+  d.innerHTML = '<div class="d-head"><div class="grow"><h2 style="overflow-wrap:anywhere">' + esc(s.exact_title) + '</h2><div class="sub" style="margin-top:4px">' + esc(s.niche) + ' · ' + s.market + ' · item ' + esc(s.item_id) + '</div><div style="margin-top:8px;display:flex;gap:8px;align-items:center"><span id="dVerdict">' + pill(s.verdict) + '</span><span class="pill p-plain">' + esc(s.stage) + '</span></div></div><button class="btn ghost" id="dClose" aria-label="Close">✕</button></div>' +
+    '<div class="d-body">' +
+    '<div class="d-sec"><div class="actions" style="margin-top:0"><a class="btn sm" href="' + esc(itemUrl(s)) + '" target="_blank" rel="noopener">Open listing</a><button class="btn sm" id="dCopy">Copy title</button>' + stageBtns.map(([st, l, c]) => '<button class="btn sm ' + c + '" data-stage="' + st + '">' + l + '</button>').join('') + '</div></div>' +
+    '<div class="d-sec"><h3>Gate results</h3><div class="chk">' + (s.checks || []).map(c => '<span>' + esc(c.label) + '</span><span class="right">' + esc(c.value) + ' <span class="rule">' + esc(c.rule) + '</span></span>' + mark(c)).join('') + '</div></div>' +
+    '<div class="d-sec"><h3>VeRO risk scan</h3>' + riskHTML(s) + '</div>' +
+    '<div class="d-sec"><h3>Unit economics</h3><div class="kv"><span class="k">Order revenue (price + delivery)</span><b class="right">' + money(s.market, e.rev) + '</b><span class="k">eBay fees + VAT/GST</span><span class="right">' + money(s.market, e.fees) + '</span><span class="k">Ad fee (' + fmt(s.ad_rate, 1) + '%)</span><span class="right">' + money(s.market, e.ad) + '</span><span class="k">Most you can pay in total</span><b class="right">' + money(s.market, s.max_landed_cost) + '</b></div>' +
+    '<div class="grid2" style="margin-top:14px"><label class="field"><span>Total Cost (product + supplier shipping + packaging)</span><input id="dCost" type="number" step="0.01" min="0" inputmode="decimal" value="' + (keep.cost !== null ? esc(keep.cost) : (s.total_cost ?? '')) + '"></label><div class="field"><span>Net margin</span><b id="dMargin" style="line-height:36px">' + (e.margin === undefined ? '–' : fmt(e.margin, 1) + '%') + '</b></div></div><div class="actions"><button class="btn sm primary" id="dSaveCost">Save cost</button></div></div>' +
+    '<div class="d-sec"><h3>Assigned to</h3><select id="dAssign"><option value="">Unassigned</option>' + A.users.filter(u => !u.disabled).map(u => '<option value="' + u.id + '"' + (u.id === s.assigned_to ? ' selected' : '') + '>' + esc(u.email) + '</option>').join('') + '</select>' +
+    (['approved', 'listed'].includes(s.stage) ? '<div class="grid2" style="margin-top:12px"><label class="field"><span>eBay item ID (your listing)</span><input id="dItem" value="' + esc(s.listed_item_id || '') + '"></label><label class="field"><span>Buy cost</span><input id="dBuy" type="number" step="0.01" min="0" value="' + (s.buy_cost ?? '') + '"></label></div><div class="actions"><button class="btn sm" id="dListed">' + (s.stage === 'listed' ? 'Update listing details' : 'Mark as listed') + '</button></div>' : '') + '</div>' +
+    '<div class="d-sec"><h3>Notes</h3>' + (A.dData.notes.map(n => '<div class="note"><b>' + esc(n.author_email.split('@')[0]) + '</b> <span class="sub">' + when(n.created_at) + '</span><div>' + esc(n.body) + '</div></div>').join('') || '<div class="sub">No notes yet.</div>') + '<div style="display:flex;gap:8px;margin-top:10px"><input id="dNote" placeholder="Add a note" maxlength="2000"><button class="btn" id="dAddNote">Add</button></div></div>' +
+    '<div class="d-sec"><h3>Evidence</h3><div class="drop" id="dDrop">Drop, paste or click to add screenshots (images up to 5 MB)</div><input type="file" id="dFile" accept="image/*" multiple hidden><div class="thumbs">' + (s.evidence || []).map(p => A.dData.urls[p] ? '<a href="' + esc(A.dData.urls[p]) + '" target="_blank" rel="noopener"><img src="' + esc(A.dData.urls[p]) + '" alt="Evidence"></a>' : '<div class="sub">Loading…</div>').join('') + '</div></div>' +
+    '<div class="d-sec"><h3>Activity</h3>' + (A.dData.logs.map(l => '<div class="note"><b>' + esc(l.action) + '</b> <span class="sub">' + esc((l.actor_email || 'system').split('@')[0]) + ' · ' + when(l.created_at) + '</span></div>').join('') || '<div class="sub">Nothing yet.</div>') + '</div></div>';
+  $('.d-body', d).scrollTop = keep.top;
+  $('#dClose').onclick = closeDrawer; $('#scrim').onclick = closeDrawer;
+  $('#dCopy').onclick = () => copy(s.exact_title, 'Title copied');
+  $$('[data-stage]', d).forEach(b => { b.onclick = () => patchSku(s.id, { stage: b.dataset.stage }).then(() => toast('Moved to ' + b.dataset.stage)).catch(x => toast(x.message, true)); });
+  $('#dCost').oninput = ev => { const r = verdictFor(s, ev.target.value === '' ? null : ev.target.value); $('#dMargin').textContent = r.e.margin === undefined ? '–' : fmt(r.e.margin, 1) + '%'; $('#dVerdict').innerHTML = pill(r.verdict); };
+  $('#dSaveCost').onclick = () => saveCost(s, $('#dCost').value).catch(x => toast(x.message, true));
+  $('#dAssign').onchange = ev => patchSku(s.id, { assigned_to: ev.target.value || null }).then(() => toast('Assigned')).catch(x => toast(x.message, true));
+  if ($('#dListed')) $('#dListed').onclick = () => patchSku(s.id, { stage: 'listed', listed_item_id: $('#dItem').value.trim().slice(0, 30) || null, buy_cost: $('#dBuy').value === '' ? null : +$('#dBuy').value, listed_at: s.listed_at || new Date().toISOString() }).then(() => toast('Listing saved')).catch(x => toast(x.message, true));
+  $('#dAddNote').onclick = async () => { const body = $('#dNote').value.trim(); if (!body) return; try { await rest('pipeline_notes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: { workspace_id: A.me.workspace.id, sku_id: s.id, author_id: A.me.user.id, author_email: A.me.user.email, body } }); loadDrawerData(s.id); } catch (x) { toast(x.message, true); } };
+  $('#dNote').onkeydown = ev => { if (ev.key === 'Enter') $('#dAddNote').click(); };
+  $('#dDrop').onclick = () => $('#dFile').click(); $('#dFile').onchange = ev => uploadEvidence(s, [...ev.target.files]);
+  $('#dDrop').ondragover = ev => ev.preventDefault(); $('#dDrop').ondrop = ev => { ev.preventDefault(); uploadEvidence(s, [...ev.dataTransfer.files]); };
+}
+document.addEventListener('paste', ev => { if (!A.drawer) return; const files = [...(ev.clipboardData ? ev.clipboardData.files : [])].filter(f => f.type.startsWith('image/')); if (files.length) uploadEvidence(A.skus.find(x => x.id === A.drawer), files); });
+// Screenshots go to a private Supabase Storage folder named after the workspace; row-level security keeps clients apart.
+async function uploadEvidence(s, files) {
+  const paths = [...(s.evidence || [])];
+  for (const f of files.filter(x => x.type.startsWith('image/'))) {
+    if (f.size > 5 * 1024 * 1024) { toast(f.name + ' is over 5 MB', true); continue; }
+    const path = A.me.workspace.id + '/' + s.id + '/' + Date.now() + '-' + f.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-60);
+    try { await http(A.cfg.supabaseUrl + '/storage/v1/object/evidence/' + path, { method: 'POST', body: f, raw: true, headers: { 'Content-Type': f.type, 'x-upsert': 'false' } }); paths.push(path); } catch (e) { toast(e.message, true); }
+  }
+  if (paths.length !== (s.evidence || []).length) { await patchSku(s.id, { evidence: paths }); loadDrawerData(s.id); toast('Evidence added'); }
+}
+
+/* ---------- 7. Admin & Integrations (owner only; the server re-checks every call) ---------- */
+const ENV_NAMES = ['SOLD_COMPS_API_KEY', 'SOLD_COMPS_API_URL', 'SUPABASE_URL', 'SUPABASE_ANON_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'ADMIN_EMAIL'];
+async function loadAdmin() {
+  if (A.me.user.role !== 'owner') return;
+  try { A.admin = await api('admin', { action: 'overview' }); const h = await api('integrations/webhook'); A.hooks = h.webhooks; A.hookEvents = h.events; if (!A.hookWs) A.hookWs = A.admin.workspaces[0] && A.admin.workspaces[0].id; renderAdmin(); } catch (e) { toast(e.message, true); }
+}
+const wsName = id => ((A.admin.workspaces.find(w => w.id === id)) || {}).name || '';
+const wsOptions = sel => A.admin.workspaces.map(w => '<option value="' + w.id + '"' + (w.id === sel ? ' selected' : '') + '>' + esc(w.name) + '</option>').join('');
+function renderAdmin() {
+  const el = $('#v-admin'); if (A.me.user.role !== 'owner') { el.innerHTML = ''; return; }
+  const tabs = [['setup', 'Setup'], ['workspaces', 'Workspaces'], ['users', 'Users'], ['integrations', 'Integrations'], ['billing', 'Billing'], ['activity', 'Activity']];
+  const body = !A.admin ? '<div class="empty">Loading…</div>' : { setup: adminSetup, workspaces: adminWorkspaces, users: adminUsers, integrations: adminIntegrations, billing: adminBilling, activity: adminActivity }[A.adminTab]();
+  el.innerHTML = '<div class="tabs">' + tabs.map(([k, l]) => '<button class="tab' + (A.adminTab === k ? ' on' : '') + '" data-tab="' + k + '">' + l + '</button>').join('') + '</div>' + body;
+}
+function adminSetup() {
+  const s = A.me.setup, d = A.diag;
+  return '<div class="panel"><table><thead><tr><th>Vercel environment variable</th><th>Status</th></tr></thead><tbody>' + ENV_NAMES.map(n => '<tr><td><code>' + n + '</code></td><td>' + (s.env[n] ? '<span class="pill p-list">Set</span>' : '<span class="pill p-no">Missing</span>') + '</td></tr>').join('') +
+    '</tbody></table><div class="form"><button class="btn primary" data-act="diag">Test connection</button><span class="muted small">Checks the database tables. The provider is only called when a hunt runs, so testing never spends quota.</span></div>' +
+    (d ? '<div style="padding:0 14px 14px">' + d.map(c => '<div>' + (c.ok ? '<span class="ok">✓</span>' : '<span class="bad">✕</span>') + ' ' + esc(c.name) + (c.ok ? '' : ' <span class="muted">' + esc(c.detail) + ' (run supabase/schema.sql)</span>') + '</div>').join('') + '</div>' : '') + '</div>';
+}
+function adminWorkspaces() {
+  return '<div class="panel"><table class="stack"><thead><tr><th>Workspace</th><th>Plan</th><th class="num">Monthly hunts</th><th>Billing</th><th class="num">Used</th><th class="num">SKUs</th><th></th></tr></thead><tbody>' +
+    A.admin.workspaces.map(w => '<tr data-id="' + w.id + '"><td class="listing"><input data-f="name" value="' + esc(w.name) + '"></td><td data-l="Plan"><select data-f="plan_tier">' + ['free', 'pro', 'agency'].map(p => '<option' + (p === w.plan_tier ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></td><td class="num" data-l="Hunts"><input data-f="quota" type="number" min="0" value="' + w.monthly_hunt_quota + '" style="width:90px"></td><td data-l="Billing"><select data-f="billing_status">' + ['trialing', 'active', 'past_due', 'canceled'].map(p => '<option' + (p === w.billing_status ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></td><td class="num" data-l="Used">' + w.hunts_used_this_month + '</td><td class="num" data-l="SKUs">' + w.sku_count + '</td><td><button class="btn sm" data-act="saveWs">Save</button></td></tr>').join('') + '</tbody></table>' +
+    '<div class="form"><label class="field"><span>New workspace</span><input id="nwName" placeholder="Client name"></label><label class="field"><span>Plan</span><select id="nwPlan"><option>free</option><option>pro</option><option>agency</option></select></label><label class="field"><span>First user email (optional)</span><input id="nwEmail" type="email"></label><label class="field"><span>Role</span><select id="nwRole"><option value="client">client</option><option value="operator">operator</option></select></label><label class="field"><span>Password (blank = email invite)</span><input id="nwPass" type="password" autocomplete="new-password"></label><button class="btn primary" data-act="newWs">Create workspace</button></div></div>';
+}
+function adminUsers() {
+  return '<div class="panel"><table class="stack"><thead><tr><th>Email</th><th>Workspace</th><th>Role</th><th>Disabled</th></tr></thead><tbody>' + A.admin.users.map(u => '<tr><td class="listing">' + esc(u.email) + '</td><td data-l="Workspace">' + esc(wsName(u.workspace_id)) + '</td><td data-l="Role">' + (u.role === 'owner' ? '<span class="pill p-plain">owner</span>' : '<select data-user="' + u.id + '" data-f="role"><option' + (u.role === 'operator' ? ' selected' : '') + '>operator</option><option' + (u.role === 'client' ? ' selected' : '') + '>client</option></select>') + '</td><td data-l="Disabled">' + (u.role === 'owner' ? '–' : '<input type="checkbox" data-user="' + u.id + '" data-f="disabled"' + (u.disabled ? ' checked' : '') + ' aria-label="Disable ' + esc(u.email) + '">') + '</td></tr>').join('') + '</tbody></table>' +
+    '<div class="form"><label class="field"><span>Workspace</span><select id="inWs">' + wsOptions(A.me.workspace.id) + '</select></label><label class="field"><span>Email</span><input id="inEmail" type="email"></label><label class="field"><span>Role</span><select id="inRole"><option>operator</option><option>client</option></select></label><label class="field"><span>Password (blank = email invite)</span><input id="inPass" type="password" autocomplete="new-password"></label><button class="btn primary" data-act="invite">Add user</button></div></div>';
+}
+function adminIntegrations() {
+  const hooks = A.hooks.filter(h => h.workspace_id === A.hookWs);
+  return '<div class="panel"><div class="form" style="border-top:0"><label class="field"><span>Workspace</span><select id="hkWs">' + wsOptions(A.hookWs) + '</select></label></div>' +
+    (A.newSecret ? '<div class="secret" style="margin:0 14px 12px"><b>Signing secret (shown once):</b><br><code>' + esc(A.newSecret) + '</code> <button class="btn sm" data-act="copySecret">Copy</button></div>' : '') +
+    '<table class="stack"><thead><tr><th>Target URL</th><th>Events</th><th>Last delivery</th><th></th></tr></thead><tbody>' + (hooks.map(h => '<tr><td class="listing" style="overflow-wrap:anywhere">' + esc(h.url) + (h.active ? '' : ' <span class="pill p-plain">paused</span>') + '</td><td data-l="Events">' + esc((h.events || []).join(', ')) + '</td><td data-l="Last">' + esc(h.last_status || 'never') + '</td><td><button class="btn sm" data-act="hkTest" data-id="' + h.id + '">Test</button> <button class="btn sm" data-act="hkToggle" data-id="' + h.id + '">' + (h.active ? 'Pause' : 'Resume') + '</button> <button class="btn sm" data-act="hkDel" data-id="' + h.id + '">Delete</button></td></tr>').join('') || '<tr><td colspan="4" class="empty">No webhooks yet.</td></tr>') + '</tbody></table>' +
+    '<div class="form"><label class="field" style="width:320px"><span>Target URL (https)</span><input id="hkUrl" placeholder="https://n8n.example.com/webhook/..."></label>' + A.hookEvents.map(ev => '<label class="check"><input type="checkbox" class="hkEv" value="' + ev + '" checked> ' + ev + '</label>').join('') + '<label class="field"><span>Signing secret (blank = generate)</span><input id="hkSecret" autocomplete="off"></label><button class="btn primary" data-act="hkAdd">Add webhook</button></div>' +
+    '<div style="padding:0 14px 14px" class="muted small">Each delivery is a JSON POST with headers <code>X-Workbench-Event</code>, <code>X-Workbench-Timestamp</code> and <code>X-Workbench-Signature</code> (<code>sha256=</code> + HMAC-SHA256 of <code>timestamp.body</code> using your secret). Use it to reach n8n, Slack, Google Sheets or Drive, or another Claude app.</div></div>';
+}
+function adminBilling() {
+  return '<div class="panel"><table class="stack"><thead><tr><th>Workspace</th><th>Plan</th><th class="num">Hunts used</th><th>Billing status</th><th>Stripe customer</th></tr></thead><tbody>' + A.admin.workspaces.map(w => '<tr><td class="listing">' + esc(w.name) + '</td><td data-l="Plan">' + esc(w.plan_tier) + '</td><td class="num" data-l="Used">' + w.hunts_used_this_month + ' / ' + w.monthly_hunt_quota + '</td><td data-l="Status">' + esc(w.billing_status) + '</td><td data-l="Stripe">' + esc(w.stripe_customer_id || 'Not connected') + '</td></tr>').join('') + '</tbody></table>' +
+    '<div class="form"><button class="btn" disabled>Connect Stripe Checkout (coming soon)</button><span class="muted small">Quotas are already enforced by every hunt. Stripe webhooks will write plan_tier, billing_status and stripe_customer_id.</span></div></div>';
+}
+function adminActivity() {
+  const logs = A.audit || []; return '<div class="panel"><table class="stack"><thead><tr><th>When</th><th>Who</th><th>Workspace</th><th>Action</th></tr></thead><tbody>' + (logs.map(l => '<tr><td data-l="When">' + when(l.created_at) + '</td><td data-l="Who">' + esc(l.actor_email || 'system') + '</td><td data-l="Workspace">' + esc(wsName(l.workspace_id)) + '</td><td data-l="Action"><b>' + esc(l.action) + '</b> <span class="sub">' + esc(JSON.stringify(l.detail).slice(0, 90)) + '</span></td></tr>').join('') || '<tr><td colspan="4" class="empty">No activity yet.</td></tr>') + '</tbody></table></div>';
+}
+$('#v-admin').addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab]'); if (t) { A.adminTab = t.dataset.tab; if (A.adminTab === 'activity') { try { A.audit = (await api('admin', { action: 'audit' })).logs; } catch (x) { toast(x.message, true); } } return renderAdmin(); }
+  const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act, v = id => ($('#' + id) || {}).value || '';
+  try {
+    if (act === 'diag') { A.diag = (await api('me?diagnostics=1')).diagnostics; return renderAdmin(); }
+    if (act === 'saveWs') { const tr = b.closest('tr'), g = f => $('[data-f="' + f + '"]', tr).value; await api('admin', { action: 'updateWorkspace', id: tr.dataset.id, name: g('name'), plan_tier: g('plan_tier'), monthly_hunt_quota: +g('quota'), billing_status: g('billing_status') }); toast('Saved'); }
+    if (act === 'newWs') { await api('admin', { action: 'createWorkspace', name: v('nwName'), plan_tier: v('nwPlan'), email: v('nwEmail') || undefined, role: v('nwRole'), password: v('nwPass') || undefined }); toast('Workspace created'); }
+    if (act === 'invite') { await api('admin', { action: 'inviteUser', workspace_id: v('inWs'), email: v('inEmail'), role: v('inRole'), password: v('inPass') || undefined }); toast('User added'); }
+    if (act === 'hkAdd') { const d = await api('integrations/webhook', { action: 'create', workspace_id: A.hookWs, url: v('hkUrl'), secret: v('hkSecret') || undefined, events: $$('.hkEv').filter(c => c.checked).map(c => c.value) }); A.newSecret = d.secret; toast('Webhook added'); }
+    if (act === 'copySecret') return copy(A.newSecret, 'Secret copied');
+    if (act === 'hkTest') { const d = await api('integrations/webhook', { action: 'test', id: b.dataset.id }); toast('Test sent: ' + d.status); }
+    if (act === 'hkToggle') await api('integrations/webhook', { action: 'toggle', id: b.dataset.id });
+    if (act === 'hkDel') { if (!confirm('Delete this webhook?')) return; await api('integrations/webhook', { action: 'delete', id: b.dataset.id }); }
+    await loadAdmin();
+  } catch (x) { toast(x.message, true); }
+});
+$('#v-admin').addEventListener('change', async e => {
+  const t = e.target;
+  if (t.id === 'hkWs') { A.hookWs = t.value; A.newSecret = ''; return renderAdmin(); }
+  if (t.dataset.user) { try { await api('admin', { action: 'updateUser', id: t.dataset.user, [t.dataset.f]: t.dataset.f === 'disabled' ? t.checked : t.value }); toast('Saved'); await loadAdmin(); } catch (x) { toast(x.message, true); loadAdmin(); } }
+});
+
+/* ---------- 8. Start-up ---------- */
+function showOnly(id) { ['boot', 'setup', 'auth', 'app'].forEach(x => { $('#' + x).hidden = x !== id; }); }
+function showSetup() {
+  const miss = A.cfg.missing || []; showOnly('setup');
+  $('#setupList').innerHTML = ENV_NAMES.map(n => '<div style="padding:4px 0">' + (miss.includes(n) ? '<span class="pill p-no">Missing</span>' : '<span class="pill p-list">Set</span>') + ' <code>' + n + '</code></div>').join('') + (!A.cfg.dbOk && !miss.includes('SUPABASE_URL') && !miss.includes('SUPABASE_SERVICE_ROLE_KEY') ? '<div class="setup-banner" style="margin-top:10px">The database tables were not found. Run <code>supabase/schema.sql</code> in the Supabase SQL Editor.</div>' : '');
+}
+function showAuth(msg) {
+  showOnly('auth'); const first = A.cfg.needsBootstrap;
+  $('#authTitle').textContent = first ? 'Create the owner account' : 'Sign in'; $('#authHint').textContent = first ? 'First time here. Use the email you set as ADMIN_EMAIL and choose a password of 10+ characters.' : '';
+  $('#aWsRow').hidden = !first; $('#aGo').textContent = first ? 'Create account' : 'Sign in'; $('#aErr').textContent = msg || ''; $('#aPass').autocomplete = first ? 'new-password' : 'current-password';
+}
+async function start() {
+  A.me = await api('me');
+  await Promise.all([loadSkus(), loadUsers(), loadRun()]);
+  const owner = A.me.user.role === 'owner'; showOnly('app');
+  $('#pEmail').textContent = A.me.user.email; $('#pRole').textContent = A.me.user.role + ' · ' + A.me.workspace.name; $('#profBtn').textContent = A.me.user.email[0].toUpperCase(); $('#navAdmin').hidden = !owner;
+  const missing = owner && A.me.setup ? ENV_NAMES.filter(n => !A.me.setup.env[n]) : [];   // the setup notice is for the owner only and vanishes once everything is set
+  $('#ownerBanner').hidden = !missing.length; if (missing.length) $('#ownerBanner').textContent = 'Finish setup in Vercel: ' + missing.join(', ') + ' (then redeploy once). Details are under Admin & Integrations → Setup.';
+  show('queue');
+}
+$('#authForm').addEventListener('submit', async ev => {
+  ev.preventDefault(); const email = $('#aEmail').value.trim(), password = $('#aPass').value; $('#aErr').textContent = ''; $('#aGo').disabled = true;
+  try {
+    if (A.cfg.needsBootstrap) { await api('admin', { action: 'bootstrap', email, password, workspaceName: $('#aWs').value }); A.cfg.needsBootstrap = false; }
+    setSession(await authCall('token?grant_type=password', { email, password })); await start();
+  } catch (e) { A.token = ''; $('#aErr').textContent = e.message; } finally { $('#aGo').disabled = false; }
+});
+$('#nav').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); });
+$('#mkSel').onchange = e => setMarket(e.target.value);
+$('#profBtn').onclick = e => { e.stopPropagation(); $('#profMenu').hidden = !$('#profMenu').hidden; };
+document.addEventListener('click', e => { if (!e.target.closest('.profile')) $('#profMenu').hidden = true; const o = $('#hOpts'); if (o && o.open && !e.target.closest('.opts')) o.open = false; });
+$('#collapseBtn').onclick = () => $('#app').classList.toggle('collapsed');
+$('#menuBtn').onclick = () => $('#app').classList.toggle('menu');
+$('#signOut').onclick = signOut; $('#setupReload').onclick = () => location.reload();
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+(async function boot() {
+  try { A.cfg = await (await fetch('/api/config', { cache: 'no-store' })).json(); } catch (e) { $('#boot').textContent = 'Could not reach the server. Check that the project is deployed on Vercel.'; return; }
+  if (A.cfg.showSetup || !A.cfg.supabaseUrl) return showSetup();
+  A.refresh = localStorage.getItem('ebw.rt') || '';
+  if (A.refresh && await refreshSession()) { try { await start(); return; } catch (e) { return showAuth(e.status === 403 ? e.message : ''); } }
+  showAuth();
+})();
+</script>
+</body>
+</html>
